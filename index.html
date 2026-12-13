@@ -1,0 +1,2411 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#334155" />
+  <meta name="description" content="Absen Pro - Sistem Manajemen Kehadiran Karyawan Digital dengan Verifikasi Kamera dan Geofencing GPS Presisi Tinggi." />
+  <title>ABSEN PRO — Manajemen Kehadiran & Geofencing</title>
+
+  <!-- PWA Manifest via Data URI -->
+  <link rel="manifest" href="data:application/manifest+json;charset=utf-8,%7B%22name%22%3A%22ABSEN%20PRO%20-%20Attendance%20System%22%2C%22short_name%22%3A%22AbsenPro%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23FAFAFA%22%2C%22theme_color%22%3A%22%23334155%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22data%3Aimage%2Fsvg%2Bxml%3Butf8%2C%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%20100%20100'%3E%3Crect%20width%3D'100'%20height%3D'100'%20rx%3D'22'%20fill%3D'%230F172A'%2F%3E%3Cpath%20d%3D'M30%2052l14%2014%2028-30'%20stroke%3D'%23FAFAFA'%20stroke-width%3D'9'%20fill%3D'none'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%2F%3E%3C%2Fsvg%3E%22%2C%22sizes%22%3A%22192x192%22%2C%22type%22%3A%22image%2Fsvg%2Bxml%22%7D%5D%7D" />
+
+  <!-- Google Fonts: Plus Jakarta Sans, Inter, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Leaflet Maps (Interactive Map Picker & Geofence Radius) -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- jsPDF & AutoTable for PDF Report Export -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            heading: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace'],
+          },
+          colors: {
+            nordic: {
+              primary: '#334155',
+              secondary: '#0F172A',
+              accent: '#64748B',
+              bg: '#FAFAFA',
+              surface: '#F1F5F9',
+              text: '#18181B',
+              border: '#E4E4E7',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Full-Page Override untuk Blogger / Hosting */
+    html, body {
+      margin: 0 !important;
+      padding: 0 !important;
+      background-color: #FAFAFA !important;
+      color: #18181B !important;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    #absen-pro-root {
+      position: relative;
+      min-height: 100vh;
+      width: 100%;
+      background-color: #FAFAFA;
+      z-index: 9999;
+    }
+
+    /* Typography Helpers */
+    .font-heading { font-family: 'Plus Jakarta Sans', sans-serif; }
+    .font-mono-code { font-family: 'IBM Plex Mono', monospace; }
+
+    /* Animated Grid Background pada Hero */
+    .animated-grid-bg {
+      background-size: 42px 42px;
+      background-image:
+        linear-gradient(to right, rgba(100, 116, 139, 0.09) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(100, 116, 139, 0.09) 1px, transparent 1px);
+      animation: gridPan 28s linear infinite;
+    }
+
+    @keyframes gridPan {
+      0% { background-position: 0 0; }
+      100% { background-position: 42px 42px; }
+    }
+
+    /* Cursor Spotlight */
+    .hero-spotlight {
+      background: radial-gradient(520px circle at var(--mouse-x, 50%) var(--mouse-y, 35%), rgba(51, 65, 85, 0.08), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Double-Layer Blue/Slate Accent Outline & Continuous Moving Border Light */
+    .moving-border-wrapper {
+      position: relative;
+      border-radius: 1.5rem;
+      padding: 2px;
+      background: linear-gradient(135deg, rgba(51, 65, 85, 0.25), rgba(148, 163, 184, 0.15));
+      box-shadow: 0 0 0 5px rgba(51, 65, 85, 0.06), 0 24px 48px -12px rgba(15, 23, 42, 0.12);
+      overflow: hidden;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+
+    .moving-border-wrapper::before {
+      content: "";
+      position: absolute;
+      inset: -50%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg 260deg,
+        #3b82f6 300deg,
+        #0f172a 340deg,
+        transparent 360deg
+      );
+      animation: rotateBorderLight 5s linear infinite;
+      z-index: 0;
+    }
+
+    @keyframes rotateBorderLight {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .moving-border-inner {
+      position: relative;
+      z-index: 1;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(16px);
+      border-radius: calc(1.5rem - 2px);
+    }
+
+    /* Glassmorphism & Bento Card Lift */
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid #E4E4E7;
+    }
+
+    .bento-card {
+      background: #FFFFFF;
+      border: 1px solid #E4E4E7;
+      border-radius: 1rem;
+      transition: transform 0.24s ease, box-shadow 0.24s ease, border-color 0.24s ease;
+    }
+
+    .bento-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.08);
+      border-color: #CBD5E1;
+    }
+
+    /* Fade Up & Scroll Reveal */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(18px);
+      animation: fadeUpAnim 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes fadeUpAnim {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .reveal-on-scroll.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Typewriter Caret */
+    .typewriter-caret::after {
+      content: "|";
+      margin-left: 2px;
+      color: #334155;
+      animation: blinkCaret 0.9s infinite;
+    }
+
+    @keyframes blinkCaret {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    /* Responsive Navigation Rules */
+    @media (min-width: 1024px) {
+      .desktop-sidebar { display: flex !important; }
+      .mobile-bottom-nav { display: none !important; }
+      .dashboard-main-area { margin-left: 260px; padding-bottom: 2rem; }
+    }
+
+    @media (max-width: 1023px) {
+      .desktop-sidebar { display: none !important; }
+      .mobile-bottom-nav { display: flex !important; }
+      .dashboard-main-area { margin-left: 0; padding-bottom: 5.5rem; }
+    }
+
+    /* Reduced Motion Accessibility */
+    @media (prefers-reduced-motion: reduce) {
+      .animated-grid-bg, .moving-border-wrapper::before, .fade-up {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .bento-card:hover { transform: none !important; }
+    }
+
+    /* Leaflet Z-Index fix */
+    .leaflet-container {
+      z-index: 10 !important;
+      border-radius: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+  <div id="absen-pro-root">
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[99999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal Dialog Container -->
+    <div id="modal-container" class="hidden fixed inset-0 z-[99998] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"></div>
+
+    <!-- App Viewport -->
+    <div id="app-viewport"></div>
+  </div>
+
+  <!-- Firebase Modular SDK & Application Script -->
+  <script type="module">
+    // =========================================================================
+    // KONFIGURASI APLIKASI (SAKLAR MODE DUAL-SYSTEM)
+    // =========================================================================
+    const IS_PREVIEW = true; // Saat melakukan Deploy / Publish, ubah nilainya menjadi false agar aplikasi menggunakan database Firebase secara langsung tanpa data dummy
+
+    // Tempelkan konfigurasi Firebase Kalian di sini
+    const firebaseConfig = {
+      apiKey: "AIzaSyDZq1LWRoEccf7guDFh0FOnyYhMWfe9q2g",
+  authDomain: "absenprodigi.firebaseapp.com",
+  projectId: "absenprodigi",
+  storageBucket: "absenprodigi.firebasestorage.app",
+  messagingSenderId: "407851879290",
+  appId: "1:407851879290:web:56f105196bcfdab71c64c3"
+    };
+
+    // =========================================================================
+    // PWA SERVICE WORKER DINAMIS VIA BLOB
+    // =========================================================================
+    if ('serviceWorker' in navigator) {
+      const swCode = `
+        const CACHE_NAME = 'absen-pro-v1';
+        self.addEventListener('install', (e) => { self.skipWaiting(); });
+        self.addEventListener('activate', (e) => { e.waitUntil(clients.claim()); });
+        self.addEventListener('fetch', (e) => {
+          e.respondWith(fetch(e.request).catch(() => new Response('Offline mode active')));
+        });
+      `;
+      const swBlob = new Blob([swCode], { type: 'application/javascript' });
+      const swUrl = URL.createObjectURL(swBlob);
+      navigator.serviceWorker.register(swUrl).catch(() => {});
+    }
+
+    // =========================================================================
+    // IMPORT FIREBASE SDK (HANYA DIINISIALISASI JIKA IS_PREVIEW === false)
+    // =========================================================================
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDocs,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      where,
+      orderBy,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    let fbApp = null;
+    let fbAuth = null;
+    let fbDb = null;
+
+    if (!IS_PREVIEW) {
+      try {
+        fbApp = initializeApp(firebaseConfig);
+        fbAuth = getAuth(fbApp);
+        fbDb = getFirestore(fbApp);
+      } catch (err) {
+        console.error("Gagal menginisialisasi Firebase:", err);
+      }
+    }
+
+    // =========================================================================
+    // STATE MANAJEMEN APLIKASI (IN-MEMORY)
+    // =========================================================================
+    const todayStr = new Date().toISOString().split('T')[0];
+
+    const appState = {
+      currentView: 'prelogin', // 'prelogin' | 'login-admin' | 'login-employee' | 'dashboard-admin' | 'dashboard-employee'
+      adminTab: 'monitoring',  // 'monitoring' | 'employees' | 'geofence' | 'reports'
+      employeeTab: 'checkin',  // 'checkin' | 'history' | 'support'
+      currentUser: null,       // { role: 'admin'|'employee', id, name, email/employeeId, division }
+      isLoading: false,
+
+      // Data Aplikasi (Diisi dummy HANYA saat IS_PREVIEW === true)
+      employees: IS_PREVIEW ? [
+        {
+          id: 'emp_doc_1',
+          employeeId: 'EMP-001',
+          name: 'Raka Pratama',
+          division: 'Product Engineering',
+          password: '123',
+          isActive: true
+        },
+        {
+          id: 'emp_doc_2',
+          employeeId: 'EMP-002',
+          name: 'Nadia Kusuma',
+          division: 'People & Operations',
+          password: '123',
+          isActive: true
+        }
+      ] : [],
+
+      attendance: IS_PREVIEW ? [
+        {
+          id: 'att_1',
+          employeeId: 'EMP-001',
+          employeeName: 'Raka Pratama',
+          date: todayStr,
+          clockInTime: '07:54:12',
+          clockOutTime: null,
+          status: 'Tepat Waktu',
+          latitude: -6.200000,
+          longitude: 106.816666,
+          distanceMeters: 24,
+          photoDataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="%23334155"/><circle cx="60" cy="45" r="20" fill="%23CBD5E1"/><path d="M25 105c0-20 16-32 35-32s35 12 35 32" fill="%23CBD5E1"/></svg>'
+        },
+        {
+          id: 'att_2',
+          employeeId: 'EMP-002',
+          employeeName: 'Nadia Kusuma',
+          date: todayStr,
+          clockInTime: '08:11:05',
+          clockOutTime: '17:02:30',
+          status: 'Terlambat',
+          latitude: -6.200150,
+          longitude: 106.816710,
+          distanceMeters: 42,
+          photoDataUrl: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120" viewBox="0 0 120 120"><rect width="120" height="120" fill="%230F172A"/><circle cx="60" cy="45" r="20" fill="%2394A3B8"/><path d="M25 105c0-20 16-32 35-32s35 12 35 32" fill="%2394A3B8"/></svg>'
+        }
+      ] : [],
+
+      settings: IS_PREVIEW ? {
+        officeName: 'Kantor Pusat Sudirman',
+        latitude: -6.200000,
+        longitude: 106.816666,
+        radiusMeters: 150,
+        enforceRadius: true,
+        workStartTime: '08:00'
+      } : {
+        officeName: 'Kantor Utama',
+        latitude: -6.200000,
+        longitude: 106.816666,
+        radiusMeters: 100,
+        enforceRadius: false,
+        workStartTime: '08:00'
+      },
+
+      // Device Hardware State (Camera & GPS)
+      cameraStream: null,
+      capturedPhoto: null,
+      currentGps: null, // { lat, lng, accuracy }
+      gpsError: null,
+      leafletMap: null,
+      leafletMarker: null,
+      leafletCircle: null,
+      unsubscribers: [],
+
+      // Filter Laporan
+      reportFilterDate: '',
+      reportFilterEmp: ''
+    };
+
+    // =========================================================================
+    // UTILITAS UI: TOAST & MODAL (PENGGANTI ALERT/CONFIRM)
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+
+      const colors = {
+        success: 'bg-slate-900 text-white border-emerald-500',
+        error: 'bg-red-950 text-white border-red-500',
+        info: 'bg-slate-800 text-white border-slate-600'
+      };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-0 opacity-100 ${colors[type] || colors.info}`;
+      toast.innerHTML = `
+        <span class="flex-1">${message}</span>
+        <button class="text-slate-400 hover:text-white text-xs font-bold" onclick="this.parentElement.remove()">✕</button>
+      `;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 3800);
+    }
+
+    function openModal(htmlContent) {
+      const modal = document.getElementById('modal-container');
+      modal.innerHTML = `
+        <div class="bg-white border border-nordic-border rounded-2xl shadow-2xl max-w-md w-full p-6 relative animate-fadeIn">
+          ${htmlContent}
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const modal = document.getElementById('modal-container');
+      modal.classList.add('hidden');
+      modal.innerHTML = '';
+    }
+
+    window.closeAbsenModal = closeModal;
+
+    // =========================================================================
+    // UTILITAS MATEMATIKA: HITUNG JARAK GPS (HAVERSINE FORMULA DALAM METER)
+    // =========================================================================
+    function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371e3; // Radius bumi dalam meter
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
+    }
+
+    // =========================================================================
+    // SINKRONISASI REAL-TIME FIREBASE FIRESTORE (SAAT IS_PREVIEW === false)
+    // =========================================================================
+    function cleanupListeners() {
+      appState.unsubscribers.forEach((unsub) => {
+        if (typeof unsub === 'function') unsub();
+      });
+      appState.unsubscribers = [];
+    }
+
+    function startRealtimeSync() {
+      if (IS_PREVIEW || !fbDb) return;
+      cleanupListeners();
+
+      // 1. Sync Settings
+      const unsubSettings = onSnapshot(doc(fbDb, 'settings', 'office_config'), (snap) => {
+        if (snap.exists()) {
+          appState.settings = { ...appState.settings, ...snap.data() };
+          if (appState.currentView.startsWith('dashboard')) renderApp();
+        }
+      });
+
+      // 2. Sync Employees
+      const unsubEmployees = onSnapshot(collection(fbDb, 'employees'), (snapshot) => {
+        appState.employees = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (appState.currentView.startsWith('dashboard')) renderApp();
+      });
+
+      // 3. Sync Attendance
+      const unsubAttendance = onSnapshot(collection(fbDb, 'attendance'), (snapshot) => {
+        const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        list.sort((a, b) => (b.date + b.clockInTime).localeCompare(a.date + a.clockInTime));
+        appState.attendance = list;
+        if (appState.currentView.startsWith('dashboard')) renderApp();
+      });
+
+      appState.unsubscribers.push(unsubSettings, unsubEmployees, unsubAttendance);
+    }
+
+    // =========================================================================
+    // MANAJEMEN KAMERA & GPS KARYAWAN
+    // =========================================================================
+    function stopCameraStream() {
+      if (appState.cameraStream) {
+        appState.cameraStream.getTracks().forEach((track) => track.stop());
+        appState.cameraStream = null;
+      }
+    }
+
+    async function initEmployeeCameraAndGps() {
+      // Ambil Lokasi GPS
+      appState.gpsError = null;
+      if ('geolocation' in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            appState.currentGps = {
+              lat: Number(pos.coords.latitude.toFixed(6)),
+              lng: Number(pos.coords.longitude.toFixed(6)),
+              accuracy: Math.round(pos.coords.accuracy)
+            };
+            updateGpsBannerUI();
+          },
+          (err) => {
+            appState.gpsError = 'Izin lokasi GPS ditolak atau tidak tersedia (' + err.message + ')';
+            updateGpsBannerUI();
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      } else {
+        appState.gpsError = 'Browser tidak mendukung Geolocation GPS.';
+      }
+
+      // Nyalakan Kamera Perangkat
+      const videoEl = document.getElementById('employee-camera-video');
+      if (!videoEl) return;
+
+      try {
+        stopCameraStream();
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+          audio: false
+        });
+        appState.cameraStream = stream;
+        videoEl.srcObject = stream;
+      } catch (err) {
+        const camWrapper = document.getElementById('camera-wrapper-box');
+        if (camWrapper) {
+          camWrapper.innerHTML = `
+            <div class="flex flex-col items-center justify-center h-64 bg-slate-100 rounded-xl p-6 text-center border border-dashed border-slate-300">
+              <i data-lucide="camera-off" class="w-10 h-10 text-slate-400 mb-2"></i>
+              <p class="text-sm font-medium text-slate-700">Kamera tidak dapat diakses</p>
+              <p class="text-xs text-slate-500 mt-1">Pastikan izin kamera diaktifkan pada browser Anda.</p>
+            </div>
+          `;
+          lucide.createIcons();
+        }
+      }
+    }
+
+    function updateGpsBannerUI() {
+      const gpsBox = document.getElementById('employee-gps-status');
+      if (!gpsBox) return;
+
+      if (appState.gpsError) {
+        gpsBox.innerHTML = `
+          <div class="p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs flex items-center justify-between">
+            <span>${appState.gpsError}</span>
+            <button type="button" id="btn-retry-gps" class="px-2.5 py-1 bg-red-600 text-white rounded-lg font-medium">Coba Lagi</button>
+          </div>
+        `;
+        document.getElementById('btn-retry-gps')?.addEventListener('click', initEmployeeCameraAndGps);
+        return;
+      }
+
+      if (!appState.currentGps) {
+        gpsBox.innerHTML = `<div class="p-3 rounded-xl bg-slate-100 text-slate-600 text-xs">Mendeteksi koordinat GPS perangkat...</div>`;
+        return;
+      }
+
+      const dist = calculateDistanceMeters(
+        appState.currentGps.lat,
+        appState.currentGps.lng,
+        appState.settings.latitude,
+        appState.settings.longitude
+      );
+
+      const isWithinRadius = !appState.settings.enforceRadius || dist <= appState.settings.radiusMeters;
+
+      gpsBox.innerHTML = `
+        <div class="p-3.5 rounded-xl border ${isWithinRadius ? 'bg-emerald-50/70 border-emerald-200' : 'bg-amber-50 border-amber-200'}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold ${isWithinRadius ? 'text-emerald-800' : 'text-amber-800'}">
+                ${appState.settings.enforceRadius
+                  ? (isWithinRadius ? 'Dalam Radius Kantor (' + dist + 'm / Maks ' + appState.settings.radiusMeters + 'm)' : 'Di Luar Radius Kantor (' + dist + 'm / Maks ' + appState.settings.radiusMeters + 'm)')
+                  : 'Mode Fleksibel Aktif (Absen Dari Mana Saja)'}
+              </p>
+              <p class="font-mono-code text-[11px] text-slate-600 mt-0.5">
+                LAT: ${appState.currentGps.lat} | LNG: ${appState.currentGps.lng} (±${appState.currentGps.accuracy}m)
+              </p>
+            </div>
+            <button type="button" id="btn-refresh-gps" class="px-2.5 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg hover:bg-slate-50">
+              Refresh GPS
+            </button>
+          </div>
+        </div>
+      `;
+      document.getElementById('btn-refresh-gps')?.addEventListener('click', initEmployeeCameraAndGps);
+    }
+
+    // =========================================================================
+    // RENDER HALAMAN PRE-LOGIN (SPLIT HERO + 3D TILT + SPOTLIGHT + TEXT SCRAMBLE)
+    // =========================================================================
+    function renderPreLogin() {
+      stopCameraStream();
+      const viewport = document.getElementById('app-viewport');
+
+      viewport.innerHTML = `
+        <div id="hero-container" class="relative min-h-screen flex flex-col justify-between animated-grid-bg overflow-hidden">
+          <!-- Cursor Spotlight Layer -->
+          <div id="hero-spotlight-layer" class="hero-spotlight fixed inset-0 z-0"></div>
+
+          <!-- Top Navbar -->
+          <header class="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-nordic-secondary text-white flex items-center justify-center shadow-md">
+                <i data-lucide="scan-face" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <span class="font-heading font-extrabold text-lg tracking-tight text-nordic-secondary block leading-none">ABSEN PRO</span>
+                <span class="text-[11px] font-medium text-nordic-accent tracking-wider uppercase">Workforce Attendance</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+              ${IS_PREVIEW ? `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-900 border border-amber-300">
+                  <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                  Mode Preview Aktif
+                </span>
+              ` : ''}
+              <a href="#fitur-unggulan" class="hidden sm:inline-block text-sm font-medium text-nordic-primary hover:text-nordic-secondary transition">Fitur</a>
+              <button id="nav-btn-emp" class="px-4 py-2 rounded-xl text-sm font-semibold bg-nordic-secondary text-white hover:bg-nordic-primary transition shadow-sm">
+                Portal Masuk
+              </button>
+            </div>
+          </header>
+
+          <!-- Split Hero Section -->
+          <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center flex-1">
+            <!-- Left Column: Copy & Portal Action -->
+            <div class="lg:col-span-6 space-y-6 fade-up">
+              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-nordic-border shadow-xs text-xs font-medium text-nordic-primary">
+                <i data-lucide="shield-check" class="w-4 h-4 text-emerald-600"></i>
+                <span>Verifikasi Kamera Real-Time & GPS Geofencing</span>
+              </div>
+
+              <h1 class="font-heading font-extrabold text-3xl sm:text-5xl text-nordic-secondary leading-[1.15] tracking-tight">
+                <span id="scramble-headline" class="block">Presisi Kehadiran</span>
+                <span id="typewriter-subheadline" class="typewriter-caret text-nordic-primary block mt-1">Tim Modern & Mobile.</span>
+              </h1>
+
+              <p class="text-base sm:text-lg text-nordic-accent leading-relaxed max-w-xl">
+                Kelola kehadiran karyawan secara transparan dari kantor maupun lapangan. Dilengkapi verifikasi foto langsung, pembatasan radius lokasi dinamis, serta rekapitulasi laporan PDF instan.
+              </p>
+
+              <!-- Portal Entry Buttons -->
+              <div class="pt-2 flex flex-col sm:flex-row gap-3.5">
+                <button id="btn-goto-employee" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-nordic-secondary text-white font-semibold text-sm hover:bg-nordic-primary transition shadow-lg shadow-slate-900/10">
+                  <i data-lucide="user-check" class="w-4 h-4"></i>
+                  <span>Masuk Karyawan</span>
+                </button>
+                <button id="btn-goto-admin" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2.5 px-6 py-3.5 rounded-xl bg-white text-nordic-secondary border border-nordic-border font-semibold text-sm hover:bg-nordic-surface transition shadow-xs">
+                  <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+                  <span>Masuk Administrator</span>
+                </button>
+              </div>
+
+              <!-- Quick Metrics -->
+              <div class="pt-4 grid grid-cols-3 gap-4 border-t border-nordic-border/80 max-w-md">
+                <div>
+                  <p class="font-mono-code font-semibold text-lg text-nordic-secondary">100%</p>
+                  <p class="text-xs text-nordic-accent">GPS Akurat</p>
+                </div>
+                <div>
+                  <p class="font-mono-code font-semibold text-lg text-nordic-secondary">&lt; 2 Detik</p>
+                  <p class="text-xs text-nordic-accent">Verifikasi Foto</p>
+                </div>
+                <div>
+                  <p class="font-mono-code font-semibold text-lg text-nordic-secondary">PDF</p>
+                  <p class="text-xs text-nordic-accent">Ekspor Instan</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Column: Large Tilted Rounded Dashboard Preview Card + 3D Mouse Tilt + Floating Info Cards -->
+            <div class="lg:col-span-6 relative flex items-center justify-center fade-up" style="animation-delay: 0.15s;">
+              <!-- Floating Info Card Top-Left -->
+              <div id="parallax-badge-1" class="hidden sm:flex items-center gap-3 px-4 py-3 rounded-2xl glass-panel shadow-xl absolute -top-5 -left-4 z-20">
+                <div class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-nordic-secondary">Geofence Terkunci</p>
+                  <p class="font-mono-code text-[11px] text-nordic-accent">Radius: 150m • Aktif</p>
+                </div>
+              </div>
+
+              <!-- Main Tilted Dashboard Card with Moving Border Light -->
+              <div id="tilt-dashboard-card" class="moving-border-wrapper w-full max-w-lg lg:rotate-1">
+                <div class="moving-border-inner p-5 sm:p-6 space-y-5">
+                  <div class="flex items-center justify-between border-b border-nordic-border pb-4">
+                    <div class="flex items-center gap-2.5">
+                      <span class="w-3 h-3 rounded-full bg-red-400"></span>
+                      <span class="w-3 h-3 rounded-full bg-amber-400"></span>
+                      <span class="w-3 h-3 rounded-full bg-emerald-400"></span>
+                      <span class="ml-2 font-mono-code text-xs text-nordic-accent">live-attendance.monitor</span>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Real-Time</span>
+                  </div>
+
+                  <!-- Mini Bento Preview -->
+                  <div class="grid grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-xl bg-nordic-surface border border-nordic-border">
+                      <p class="text-xs text-nordic-accent">Kehadiran Hari Ini</p>
+                      <p class="font-heading font-bold text-2xl text-nordic-secondary mt-1">98.4%</p>
+                      <span class="text-[11px] text-emerald-600 font-medium">+2.1% dari kemarin</span>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-nordic-surface border border-nordic-border">
+                      <p class="text-xs text-nordic-accent">Titik Koordinat Kantor</p>
+                      <p class="font-mono-code text-xs font-semibold text-nordic-secondary mt-2">-6.200000</p>
+                      <p class="font-mono-code text-xs font-semibold text-nordic-secondary">106.816666</p>
+                    </div>
+                  </div>
+
+                  <!-- Simulated Live Feed -->
+                  <div class="space-y-2.5">
+                    <p class="text-xs font-semibold text-nordic-primary uppercase tracking-wider">Aktivitas Terbaru</p>
+                    <div class="flex items-center justify-between p-3 rounded-xl border border-nordic-border bg-white">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-800 text-white text-xs font-bold flex items-center justify-center">RP</div>
+                        <div>
+                          <p class="text-xs font-bold text-nordic-secondary">Raka Pratama</p>
+                          <p class="font-mono-code text-[11px] text-nordic-accent">07:54 WIB • Jarak 24m</p>
+                        </div>
+                      </div>
+                      <span class="px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">Tepat Waktu</span>
+                    </div>
+                    <div class="flex items-center justify-between p-3 rounded-xl border border-nordic-border bg-white">
+                      <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-slate-600 text-white text-xs font-bold flex items-center justify-center">NK</div>
+                        <div>
+                          <p class="text-xs font-bold text-nordic-secondary">Nadia Kusuma</p>
+                          <p class="font-mono-code text-[11px] text-nordic-accent">08:00 WIB • Jarak 18m</p>
+                        </div>
+                      </div>
+                      <span class="px-2 py-1 rounded-md text-[11px] font-semibold bg-emerald-50 text-emerald-700">Tepat Waktu</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Floating Info Card Bottom-Right -->
+              <div id="parallax-badge-2" class="hidden sm:flex items-center gap-3 px-4 py-3 rounded-2xl glass-panel shadow-xl absolute -bottom-5 -right-3 z-20">
+                <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center">
+                  <i data-lucide="camera" class="w-4 h-4"></i>
+                </div>
+                <div>
+                  <p class="text-xs font-bold text-nordic-secondary">Selfie Anti-Spoof</p>
+                  <p class="text-[11px] text-nordic-accent">Kamera Langsung Perangkat</p>
+                </div>
+              </div>
+            </div>
+          </main>
+
+          <!-- Bento Grid Feature Section -->
+          <section id="fitur-unggulan" class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 reveal-on-scroll">
+            <div class="text-center max-w-2xl mx-auto mb-10">
+              <h2 class="font-heading font-bold text-2xl sm:text-3xl text-nordic-secondary">Arsitektur Presisi untuk HR Modern</h2>
+              <p class="text-sm text-nordic-accent mt-2">Dirancang dengan pendekatan Bento Grid modular yang bersih, cepat, dan mudah dioperasikan di seluruh perangkat.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="bento-card p-6">
+                <div class="w-10 h-10 rounded-xl bg-nordic-surface text-nordic-secondary flex items-center justify-center mb-4">
+                  <i data-lucide="map-pinned" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-heading font-bold text-base text-nordic-secondary">Geofencing Dinamis</h3>
+                <p class="text-sm text-nordic-accent mt-1.5 leading-relaxed">Atur titik koordinat kantor langsung pada peta dan tentukan batas radius meter, atau izinkan absensi fleksibel dari mana saja.</p>
+              </div>
+
+              <div class="bento-card p-6">
+                <div class="w-10 h-10 rounded-xl bg-nordic-surface text-nordic-secondary flex items-center justify-center mb-4">
+                  <i data-lucide="aperture" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-heading font-bold text-base text-nordic-secondary">Verifikasi Kamera Langsung</h3>
+                <p class="text-sm text-nordic-accent mt-1.5 leading-relaxed">Mencegah titip absen melalui pengambilan foto wajah secara langsung saat Clock In dan Clock Out.</p>
+              </div>
+
+              <div class="bento-card p-6">
+                <div class="w-10 h-10 rounded-xl bg-nordic-surface text-nordic-secondary flex items-center justify-center mb-4">
+                  <i data-lucide="file-spreadsheet" class="w-5 h-5"></i>
+                </div>
+                <h3 class="font-heading font-bold text-base text-nordic-secondary">Laporan & Ekspor PDF</h3>
+                <p class="text-sm text-nordic-accent mt-1.5 leading-relaxed">Pantau log kehadiran secara real-time dan unduh rekapitulasi absensi resmi ke dokumen PDF siap cetak.</p>
+              </div>
+            </div>
+          </section>
+
+          <!-- Footer -->
+          <footer class="relative z-10 border-t border-nordic-border bg-white/70 backdrop-blur-sm py-6 px-4 text-center text-xs text-nordic-accent">
+            <p>&copy; ${new Date().getFullYear()} ABSEN PRO — Sistem Manajemen Kehadiran Karyawan Digital.</p>
+          </footer>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      // Event Listeners Navigasi Pre-Login
+      document.getElementById('nav-btn-emp')?.addEventListener('click', () => {
+        appState.currentView = 'login-employee';
+        renderApp();
+      });
+      document.getElementById('btn-goto-employee')?.addEventListener('click', () => {
+        appState.currentView = 'login-employee';
+        renderApp();
+      });
+      document.getElementById('btn-goto-admin')?.addEventListener('click', () => {
+        appState.currentView = 'login-admin';
+        renderApp();
+      });
+
+      // Jalankan Efek Animasi Hero (Text Scramble, Typewriter, 3D Tilt, Cursor Spotlight, Scroll Reveal)
+      initHeroInteractiveEffects();
+    }
+
+    function initHeroInteractiveEffects() {
+      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+      // 1. Text Scramble pada Hero Headline
+      const scrambleEl = document.getElementById('scramble-headline');
+      if (scrambleEl && !prefersReducedMotion) {
+        const finalStr = 'Presisi Kehadiran';
+        const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%';
+        let frame = 0;
+        const interval = setInterval(() => {
+          scrambleEl.textContent = finalStr
+            .split('')
+            .map((ch, idx) => {
+              if (ch === ' ') return ' ';
+              if (idx < frame / 2) return finalStr[idx];
+              return chars[Math.floor(Math.random() * chars.length)];
+            })
+            .join('');
+          frame++;
+          if (frame > finalStr.length * 2) {
+            scrambleEl.textContent = finalStr;
+            clearInterval(interval);
+          }
+        }, 32);
+      }
+
+      // 2. Typewriter pada Subheadline
+      const typeEl = document.getElementById('typewriter-subheadline');
+      if (typeEl && !prefersReducedMotion) {
+        const phrases = ['Tim Modern & Mobile.', 'Berbasis GPS Akurat.', 'Terintegrasi Real-Time.'];
+        let pIdx = 0;
+        let cIdx = phrases[0].length;
+        let isDeleting = true;
+
+        const typeLoop = () => {
+          if (!document.getElementById('typewriter-subheadline')) return;
+          const currentPhrase = phrases[pIdx];
+          if (isDeleting) {
+            cIdx--;
+            typeEl.textContent = currentPhrase.substring(0, cIdx);
+            if (cIdx === 0) {
+              isDeleting = false;
+              pIdx = (pIdx + 1) % phrases.length;
+              setTimeout(typeLoop, 350);
+              return;
+            }
+            setTimeout(typeLoop, 38);
+          } else {
+            cIdx++;
+            typeEl.textContent = currentPhrase.substring(0, cIdx);
+            if (cIdx === currentPhrase.length) {
+              isDeleting = true;
+              setTimeout(typeLoop, 2200);
+              return;
+            }
+            setTimeout(typeLoop, 65);
+          }
+        };
+        setTimeout(typeLoop, 2000);
+      }
+
+      // 3. Cursor Spotlight + 3D Mouse Tilt + Parallax (Desktop Non-Touch)
+      const heroContainer = document.getElementById('hero-container');
+      const spotlight = document.getElementById('hero-spotlight-layer');
+      const tiltCard = document.getElementById('tilt-dashboard-card');
+      const badge1 = document.getElementById('parallax-badge-1');
+      const badge2 = document.getElementById('parallax-badge-2');
+
+      if (heroContainer && !isTouchDevice && !prefersReducedMotion) {
+        heroContainer.addEventListener('mousemove', (e) => {
+          const rect = heroContainer.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+
+          if (spotlight) {
+            spotlight.style.setProperty('--mouse-x', `${x}px`);
+            spotlight.style.setProperty('--mouse-y', `${y}px`);
+          }
+
+          if (tiltCard) {
+            const cardRect = tiltCard.getBoundingClientRect();
+            const cardCenterX = cardRect.left + cardRect.width / 2;
+            const cardCenterY = cardRect.top + cardRect.height / 2;
+            const deltaX = (e.clientX - cardCenterX) / (cardRect.width / 2);
+            const deltaY = (e.clientY - cardCenterY) / (cardRect.height / 2);
+            const rotateY = Math.max(-7, Math.min(7, deltaX * 6));
+            const rotateX = Math.max(-7, Math.min(7, -deltaY * 6));
+            tiltCard.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+          }
+
+          if (badge1 && badge2) {
+            const moveX = (e.clientX / window.innerWidth - 0.5) * 16;
+            const moveY = (e.clientY / window.innerHeight - 0.5) * 16;
+            badge1.style.transform = `translate3d(${moveX}px, ${moveY}px, 0)`;
+            badge2.style.transform = `translate3d(${-moveX}px, ${-moveY}px, 0)`;
+          }
+        });
+
+        heroContainer.addEventListener('mouseleave', () => {
+          if (tiltCard) tiltCard.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg)';
+        });
+      }
+
+      // 4. Scroll Reveal Observer
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) entry.target.classList.add('visible');
+          });
+        },
+        { threshold: 0.12 }
+      );
+      document.querySelectorAll('.reveal-on-scroll').forEach((el) => observer.observe(el));
+    }
+
+    // =========================================================================
+    // RENDER HALAMAN LOGIN (HYBRID: ADMIN VIA FIREBASE AUTH, KARYAWAN VIA FIRESTORE)
+    // =========================================================================
+    function renderLoginView(role) {
+      stopCameraStream();
+      const isAdmin = role === 'admin';
+      const viewport = document.getElementById('app-viewport');
+
+      viewport.innerHTML = `
+        <div class="min-h-screen flex flex-col justify-center items-center px-4 py-10 animated-grid-bg">
+          <div class="w-full max-w-md space-y-6 fade-up">
+            <!-- Back Button -->
+            <button id="btn-back-prelogin" class="inline-flex items-center gap-2 text-xs font-semibold text-nordic-accent hover:text-nordic-secondary transition">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              <span>Kembali ke Halaman Utama</span>
+            </button>
+
+            <!-- Login Card -->
+            <div class="bg-white border border-nordic-border rounded-2xl shadow-xl p-6 sm:p-8 space-y-6">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 rounded-xl bg-nordic-secondary text-white flex items-center justify-center">
+                    <i data-lucide="${isAdmin ? 'shield' : 'user-check'}" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h1 class="font-heading font-bold text-xl text-nordic-secondary">
+                      ${isAdmin ? 'Login Administrator' : 'Login Karyawan'}
+                    </h1>
+                    <p class="text-xs text-nordic-accent">ABSEN PRO • Akses Terverifikasi</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Role Switcher Tabs -->
+              <div class="grid grid-cols-2 p-1 rounded-xl bg-nordic-surface border border-nordic-border">
+                <button id="tab-switch-emp" class="py-2 text-xs font-semibold rounded-lg transition ${!isAdmin ? 'bg-white text-nordic-secondary shadow-xs' : 'text-nordic-accent hover:text-nordic-secondary'}">
+                  Portal Karyawan
+                </button>
+                <button id="tab-switch-admin" class="py-2 text-xs font-semibold rounded-lg transition ${isAdmin ? 'bg-white text-nordic-secondary shadow-xs' : 'text-nordic-accent hover:text-nordic-secondary'}">
+                  Portal Admin
+                </button>
+              </div>
+
+              ${IS_PREVIEW ? `
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <p class="font-bold flex items-center gap-1.5">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-600"></i>
+                    <span>Info Akun Uji Coba (Mode Preview)</span>
+                  </p>
+                  ${isAdmin
+                    ? `<p>Email: <span class="font-mono-code font-semibold">admin@absenpro.id</span> | Password: <span class="font-mono-code font-semibold">admin123</span></p>`
+                    : `<p>ID Karyawan: <span class="font-mono-code font-semibold">EMP-001</span> | Password: <span class="font-mono-code font-semibold">123</span></p>`
+                  }
+                </div>
+              ` : ''}
+
+              <form id="login-form" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1.5">
+                    ${isAdmin ? 'Email Administrator' : 'ID Karyawan (Employee ID)'}
+                  </label>
+                  <input
+                    type="${isAdmin ? 'email' : 'text'}"
+                    id="login-identifier"
+                    required
+                    placeholder="${isAdmin ? 'admin@perusahaan.com' : 'Contoh: EMP-001'}"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-nordic-border bg-nordic-bg text-sm focus:outline-none focus:ring-2 focus:ring-nordic-primary focus:bg-white transition"
+                  />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1.5">Kata Sandi</label>
+                  <input
+                    type="password"
+                    id="login-password"
+                    required
+                    placeholder="••••••••"
+                    class="w-full px-3.5 py-2.5 rounded-xl border border-nordic-border bg-nordic-bg text-sm focus:outline-none focus:ring-2 focus:ring-nordic-primary focus:bg-white transition"
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  id="btn-submit-login"
+                  class="w-full py-3 rounded-xl bg-nordic-secondary text-white font-semibold text-sm hover:bg-nordic-primary transition shadow-md flex items-center justify-center gap-2"
+                >
+                  <span>Masuk ke Dasbor</span>
+                  <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      document.getElementById('btn-back-prelogin')?.addEventListener('click', () => {
+        appState.currentView = 'prelogin';
+        renderApp();
+      });
+
+      document.getElementById('tab-switch-emp')?.addEventListener('click', () => {
+        appState.currentView = 'login-employee';
+        renderApp();
+      });
+
+      document.getElementById('tab-switch-admin')?.addEventListener('click', () => {
+        appState.currentView = 'login-admin';
+        renderApp();
+      });
+
+      document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const identifier = document.getElementById('login-identifier').value.trim();
+        const password = document.getElementById('login-password').value.trim();
+        const submitBtn = document.getElementById('btn-submit-login');
+
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>Memverifikasi...</span>`;
+
+        try {
+          if (isAdmin) {
+            // PROSES LOGIN ADMIN (Firebase Auth saat produksi, in-memory saat preview)
+            if (IS_PREVIEW) {
+              if (identifier === 'admin@absenpro.id' && password === 'admin123') {
+                appState.currentUser = {
+                  role: 'admin',
+                  id: 'admin_preview',
+                  name: 'Administrator Utama',
+                  email: identifier
+                };
+                appState.currentView = 'dashboard-admin';
+                showToast('Selamat datang kembali, Administrator!', 'success');
+                renderApp();
+              } else {
+                throw new Error('Email atau kata sandi Admin demo tidak sesuai.');
+              }
+            } else {
+              if (!fbAuth) throw new Error('Konfigurasi Firebase belum diatur dengan benar.');
+              const userCred = await signInWithEmailAndPassword(fbAuth, identifier, password);
+              appState.currentUser = {
+                role: 'admin',
+                id: userCred.user.uid,
+                name: userCred.user.email.split('@')[0],
+                email: userCred.user.email
+              };
+              startRealtimeSync();
+              appState.currentView = 'dashboard-admin';
+              showToast('Login Administrator berhasil.', 'success');
+              renderApp();
+            }
+          } else {
+            // PROSES LOGIN KARYAWAN (Validasi Dokumen Firestore `employees`, BUKAN Firebase Auth)
+            if (IS_PREVIEW) {
+              const foundEmp = appState.employees.find(
+                (emp) => emp.employeeId.toLowerCase() === identifier.toLowerCase() && emp.password === password
+              );
+              if (!foundEmp) throw new Error('ID Karyawan atau kata sandi tidak ditemukan.');
+              if (!foundEmp.isActive) throw new Error('Akun karyawan ini sedang dinonaktifkan.');
+
+              appState.currentUser = {
+                role: 'employee',
+                id: foundEmp.id,
+                employeeId: foundEmp.employeeId,
+                name: foundEmp.name,
+                division: foundEmp.division
+              };
+              appState.currentView = 'dashboard-employee';
+              showToast(`Halo, ${foundEmp.name}!`, 'success');
+              renderApp();
+            } else {
+              if (!fbDb) throw new Error('Koneksi database Firestore tidak tersedia.');
+              const q = query(
+                collection(fbDb, 'employees'),
+                where('employeeId', '==', identifier),
+                where('password', '==', password)
+              );
+              const snap = await getDocs(q);
+              if (snap.empty) {
+                throw new Error('ID Karyawan atau kata sandi salah. Hubungi Admin Anda.');
+              }
+              const empDoc = snap.docs[0];
+              const empData = empDoc.data();
+              if (empData.isActive === false) {
+                throw new Error('Akun karyawan Anda tidak aktif. Hubungi Administrator.');
+              }
+
+              appState.currentUser = {
+                role: 'employee',
+                id: empDoc.id,
+                employeeId: empData.employeeId,
+                name: empData.name,
+                division: empData.division
+              };
+              startRealtimeSync();
+              appState.currentView = 'dashboard-employee';
+              showToast(`Selamat datang, ${empData.name}!`, 'success');
+              renderApp();
+            }
+          }
+        } catch (err) {
+          showToast(err.message || 'Gagal melakukan autentikasi.', 'error');
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = `<span>Masuk ke Dasbor</span><i data-lucide="arrow-right" class="w-4 h-4"></i>`;
+          lucide.createIcons();
+        }
+      });
+    }
+
+    // =========================================================================
+    // LOGOUT HANDLER
+    // =========================================================================
+    async function handleLogout() {
+      stopCameraStream();
+      cleanupListeners();
+      if (!IS_PREVIEW && fbAuth && appState.currentUser?.role === 'admin') {
+        try {
+          await signOut(fbAuth);
+        } catch (e) {}
+      }
+      appState.currentUser = null;
+      appState.capturedPhoto = null;
+      appState.currentView = 'prelogin';
+      showToast('Anda telah keluar dari sesi.', 'info');
+      renderApp();
+    }
+
+    // =========================================================================
+    // DASHBOARD ADMINISTRATOR
+    // =========================================================================
+    function renderAdminDashboard() {
+      stopCameraStream();
+      const viewport = document.getElementById('app-viewport');
+      const tab = appState.adminTab;
+
+      const navItems = [
+        { id: 'monitoring', label: 'Monitoring Real-Time', icon: 'activity' },
+        { id: 'employees', label: 'Manajemen Karyawan', icon: 'users' },
+        { id: 'geofence', label: 'Titik & Radius Lokasi', icon: 'map-pin' },
+        { id: 'reports', label: 'Laporan & Ekspor PDF', icon: 'file-text' }
+      ];
+
+      viewport.innerHTML = `
+        <div class="min-h-screen bg-nordic-bg flex flex-col">
+          <!-- Desktop Fixed Sidebar -->
+          <aside class="desktop-sidebar fixed top-0 left-0 bottom-0 w-[260px] bg-white border-r border-nordic-border flex-col justify-between p-5 z-30">
+            <div class="space-y-6">
+              <div class="flex items-center gap-3 px-2">
+                <div class="w-9 h-9 rounded-xl bg-nordic-secondary text-white flex items-center justify-center">
+                  <i data-lucide="scan-face" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="font-heading font-extrabold text-base text-nordic-secondary block leading-none">ABSEN PRO</span>
+                  <span class="text-[11px] font-medium text-nordic-accent">Admin Control</span>
+                </div>
+              </div>
+
+              <nav class="space-y-1.5">
+                ${navItems.map((item) => `
+                  <button
+                    data-admin-tab="${item.id}"
+                    class="admin-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+                      tab === item.id
+                        ? 'bg-nordic-secondary text-white shadow-xs'
+                        : 'text-nordic-primary hover:bg-nordic-surface'
+                    }"
+                  >
+                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                    <span>${item.label}</span>
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+
+            <div class="space-y-3 border-t border-nordic-border pt-4">
+              ${IS_PREVIEW ? `
+                <div class="px-3 py-2 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-medium text-amber-900">
+                  Mode Preview (Data Sementara)
+                </div>
+              ` : ''}
+              <div class="px-2">
+                <p class="text-xs font-bold text-nordic-secondary truncate">${appState.currentUser?.name || 'Admin'}</p>
+                <p class="text-[11px] text-nordic-accent truncate">${appState.currentUser?.email || 'Administrator'}</p>
+              </div>
+              <button id="btn-admin-logout" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Keluar</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- Mobile Floating Bottom Navigation -->
+          <nav class="mobile-bottom-nav fixed bottom-3 left-3 right-3 z-40 glass-panel rounded-2xl shadow-xl border border-nordic-border px-2 py-2 justify-around items-center">
+            ${navItems.map((item) => `
+              <button
+                data-admin-tab="${item.id}"
+                class="admin-nav-btn flex flex-col items-center gap-1 px-2.5 py-1.5 rounded-xl text-[11px] font-semibold transition ${
+                  tab === item.id ? 'bg-nordic-secondary text-white' : 'text-nordic-accent'
+                }"
+              >
+                <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                <span class="truncate max-w-[68px]">${item.label.split(' ')[0]}</span>
+              </button>
+            `).join('')}
+          </nav>
+
+          <!-- Main Content Area -->
+          <main class="dashboard-main-area flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl">
+            <!-- Mobile Top Header -->
+            <div class="lg:hidden flex items-center justify-between mb-5 bg-white p-3.5 rounded-2xl border border-nordic-border">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-nordic-secondary text-white flex items-center justify-center">
+                  <i data-lucide="scan-face" class="w-4 h-4"></i>
+                </div>
+                <span class="font-heading font-bold text-sm text-nordic-secondary">ABSEN PRO Admin</span>
+              </div>
+              <button id="btn-admin-logout-mobile" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">
+                Keluar
+              </button>
+            </div>
+
+            <div id="admin-tab-content"></div>
+          </main>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      document.querySelectorAll('.admin-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.adminTab = btn.getAttribute('data-admin-tab');
+          renderAdminDashboard();
+        });
+      });
+
+      document.getElementById('btn-admin-logout')?.addEventListener('click', handleLogout);
+      document.getElementById('btn-admin-logout-mobile')?.addEventListener('click', handleLogout);
+
+      // Render Konten Tab Aktif
+      if (tab === 'monitoring') renderAdminMonitoringTab();
+      else if (tab === 'employees') renderAdminEmployeesTab();
+      else if (tab === 'geofence') renderAdminGeofenceTab();
+      else if (tab === 'reports') renderAdminReportsTab();
+    }
+
+    // --- TAB ADMIN 1: MONITORING REAL-TIME ---
+    function renderAdminMonitoringTab() {
+      const container = document.getElementById('admin-tab-content');
+      const todayAttendance = appState.attendance.filter((a) => a.date === todayStr);
+      const totalEmp = appState.employees.length;
+      const presentCount = todayAttendance.length;
+      const onTimeCount = todayAttendance.filter((a) => a.status === 'Tepat Waktu').length;
+      const lateCount = todayAttendance.filter((a) => a.status === 'Terlambat').length;
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Monitoring Kehadiran Real-Time</h1>
+              <p class="text-sm text-nordic-accent">Tanggal: <span class="font-mono-code font-semibold text-nordic-primary">${todayStr}</span> • Lokasi: ${appState.settings.officeName}</p>
+            </div>
+            <span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white border border-nordic-border text-xs font-semibold text-nordic-primary">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+              Live Sinkronisasi
+            </span>
+          </div>
+
+          <!-- Bento Metrics Grid -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bento-card p-5">
+              <p class="text-xs font-medium text-nordic-accent">Total Karyawan</p>
+              <p class="font-heading font-extrabold text-3xl text-nordic-secondary mt-2">${totalEmp}</p>
+              <p class="text-[11px] text-nordic-accent mt-1">Terdaftar aktif</p>
+            </div>
+            <div class="bento-card p-5">
+              <p class="text-xs font-medium text-nordic-accent">Hadir Hari Ini</p>
+              <p class="font-heading font-extrabold text-3xl text-emerald-600 mt-2">${presentCount}</p>
+              <p class="text-[11px] text-emerald-700 mt-1">Sudah Clock In</p>
+            </div>
+            <div class="bento-card p-5">
+              <p class="text-xs font-medium text-nordic-accent">Tepat Waktu</p>
+              <p class="font-heading font-extrabold text-3xl text-nordic-secondary mt-2">${onTimeCount}</p>
+              <p class="text-[11px] text-nordic-accent mt-1">Sebelum ${appState.settings.workStartTime}</p>
+            </div>
+            <div class="bento-card p-5">
+              <p class="text-xs font-medium text-nordic-accent">Terlambat</p>
+              <p class="font-heading font-extrabold text-3xl text-amber-600 mt-2">${lateCount}</p>
+              <p class="text-[11px] text-amber-700 mt-1">Melewati batas jam</p>
+            </div>
+          </div>
+
+          <!-- Live Attendance Feed Table / Cards -->
+          <div class="bento-card overflow-hidden">
+            <div class="p-5 border-b border-nordic-border flex items-center justify-between">
+              <h2 class="font-heading font-bold text-base text-nordic-secondary">Log Absensi Hari Ini</h2>
+              <span class="font-mono-code text-xs text-nordic-accent">${todayAttendance.length} Catatan</span>
+            </div>
+
+            ${todayAttendance.length === 0 ? `
+              <div class="p-12 text-center">
+                <i data-lucide="inbox" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-sm font-semibold text-nordic-secondary">Belum ada data absensi hari ini</p>
+                <p class="text-xs text-nordic-accent mt-1">Data kehadiran karyawan akan muncul secara otomatis di sini saat mereka melakukan absen.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-nordic-surface/70 border-b border-nordic-border text-[11px] font-semibold uppercase tracking-wider text-nordic-accent">
+                      <th class="py-3.5 px-4">Karyawan</th>
+                      <th class="py-3.5 px-4">Masuk / Pulang</th>
+                      <th class="py-3.5 px-4">Koordinat & Jarak</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4 text-right">Verifikasi Foto</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-nordic-border text-sm">
+                    ${todayAttendance.map((att) => `
+                      <tr class="hover:bg-nordic-bg transition">
+                        <td class="py-3.5 px-4">
+                          <p class="font-semibold text-nordic-secondary">${att.employeeName}</p>
+                          <p class="font-mono-code text-xs text-nordic-accent">${att.employeeId}</p>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs">
+                          <span class="text-emerald-700 font-semibold">IN: ${att.clockInTime}</span><br/>
+                          <span class="text-slate-500">OUT: ${att.clockOutTime || '--:--:--'}</span>
+                        </td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs text-nordic-primary">
+                          <div>${att.latitude}, ${att.longitude}</div>
+                          <div class="text-[11px] text-nordic-accent">Jarak: ${att.distanceMeters}m</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${
+                            att.status === 'Tepat Waktu' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'
+                          }">
+                            ${att.status}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right">
+                          <button
+                            data-photo="${att.photoDataUrl}"
+                            data-empname="${att.employeeName}"
+                            data-time="${att.clockInTime}"
+                            class="btn-view-photo inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-nordic-border text-xs font-medium hover:bg-nordic-surface transition"
+                          >
+                            <i data-lucide="image" class="w-3.5 h-3.5"></i>
+                            <span>Lihat Foto</span>
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      document.querySelectorAll('.btn-view-photo').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const src = btn.getAttribute('data-photo');
+          const name = btn.getAttribute('data-empname');
+          const time = btn.getAttribute('data-time');
+          openModal(`
+            <div class="space-y-4">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-heading font-bold text-base text-nordic-secondary">${name}</h3>
+                  <p class="font-mono-code text-xs text-nordic-accent">Waktu Absen: ${time}</p>
+                </div>
+                <button onclick="closeAbsenModal()" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500">✕</button>
+              </div>
+              <img src="${src}" alt="Foto Verifikasi" class="w-full h-64 object-cover rounded-xl border border-nordic-border bg-slate-100" />
+            </div>
+          `);
+        });
+      });
+    }
+
+    // --- TAB ADMIN 2: MANAJEMEN KARYAWAN ---
+    function renderAdminEmployeesTab() {
+      const container = document.getElementById('admin-tab-content');
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Manajemen Data Karyawan</h1>
+              <p class="text-sm text-nordic-accent">Kelola akun, ID karyawan, dan kata sandi akses absensi.</p>
+            </div>
+            <button id="btn-add-employee" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-nordic-secondary text-white text-sm font-semibold hover:bg-nordic-primary transition shadow-sm">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span>Tambah Karyawan</span>
+            </button>
+          </div>
+
+          <div class="bento-card overflow-hidden">
+            ${appState.employees.length === 0 ? `
+              <div class="p-12 text-center">
+                <i data-lucide="users" class="w-10 h-10 text-slate-300 mx-auto mb-3"></i>
+                <p class="text-sm font-semibold text-nordic-secondary">Belum ada data karyawan</p>
+                <p class="text-xs text-nordic-accent mt-1">Klik tombol "Tambah Karyawan" untuk mendaftarkan pengguna baru.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-nordic-surface/70 border-b border-nordic-border text-[11px] font-semibold uppercase tracking-wider text-nordic-accent">
+                      <th class="py-3.5 px-4">ID Karyawan</th>
+                      <th class="py-3.5 px-4">Nama Lengkap</th>
+                      <th class="py-3.5 px-4">Divisi / Jabatan</th>
+                      <th class="py-3.5 px-4">Kata Sandi</th>
+                      <th class="py-3.5 px-4">Status</th>
+                      <th class="py-3.5 px-4 text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-nordic-border text-sm">
+                    ${appState.employees.map((emp) => `
+                      <tr class="hover:bg-nordic-bg transition">
+                        <td class="py-3.5 px-4 font-mono-code font-semibold text-nordic-secondary">${emp.employeeId}</td>
+                        <td class="py-3.5 px-4 font-medium text-nordic-secondary">${emp.name}</td>
+                        <td class="py-3.5 px-4 text-nordic-accent">${emp.division}</td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs text-slate-500">${emp.password}</td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${emp.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'}">
+                            ${emp.isActive ? 'Aktif' : 'Nonaktif'}
+                          </span>
+                        </td>
+                        <td class="py-3.5 px-4 text-right space-x-1">
+                          <button data-emp-id="${emp.id}" class="btn-edit-emp px-2.5 py-1.5 rounded-lg border border-nordic-border text-xs font-medium hover:bg-nordic-surface">
+                            Edit
+                          </button>
+                          <button data-emp-id="${emp.id}" class="btn-del-emp px-2.5 py-1.5 rounded-lg border border-red-200 text-red-600 text-xs font-medium hover:bg-red-50">
+                            Hapus
+                          </button>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      // Tambah Karyawan Modal
+      document.getElementById('btn-add-employee')?.addEventListener('click', () => openEmployeeFormModal(null));
+
+      // Edit Karyawan
+      document.querySelectorAll('.btn-edit-emp').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const emp = appState.employees.find((e) => e.id === btn.getAttribute('data-emp-id'));
+          if (emp) openEmployeeFormModal(emp);
+        });
+      });
+
+      // Hapus Karyawan (Konfirmasi Modal Custom tanpa confirm())
+      document.querySelectorAll('.btn-del-emp').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const emp = appState.employees.find((e) => e.id === btn.getAttribute('data-emp-id'));
+          if (!emp) return;
+          openModal(`
+            <div class="space-y-4">
+              <h3 class="font-heading font-bold text-lg text-nordic-secondary">Hapus Data Karyawan?</h3>
+              <p class="text-sm text-nordic-accent">Anda akan menghapus akun <strong>${emp.name} (${emp.employeeId})</strong>. Tindakan ini tidak dapat dibatalkan.</p>
+              <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeAbsenModal()" class="px-4 py-2 rounded-xl border border-nordic-border text-xs font-semibold">Batal</button>
+                <button id="confirm-delete-emp-btn" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-semibold hover:bg-red-700">Ya, Hapus</button>
+              </div>
+            </div>
+          `);
+
+          document.getElementById('confirm-delete-emp-btn')?.addEventListener('click', async () => {
+            try {
+              if (IS_PREVIEW) {
+                appState.employees = appState.employees.filter((e) => e.id !== emp.id);
+              } else {
+                await deleteDoc(doc(fbDb, 'employees', emp.id));
+              }
+              closeModal();
+              showToast('Data karyawan berhasil dihapus.', 'success');
+              renderAdminEmployeesTab();
+            } catch (err) {
+              showToast('Gagal menghapus karyawan: ' + err.message, 'error');
+            }
+          });
+        });
+      });
+    }
+
+    function openEmployeeFormModal(existingEmp) {
+      const isEdit = !!existingEmp;
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-heading font-bold text-lg text-nordic-secondary">${isEdit ? 'Edit Data Karyawan' : 'Tambah Karyawan Baru'}</h3>
+            <button onclick="closeAbsenModal()" class="text-slate-400 hover:text-slate-700">✕</button>
+          </div>
+          <form id="employee-modal-form" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-semibold text-nordic-primary mb-1">ID Karyawan (Unik)</label>
+              <input type="text" id="emp-form-code" required value="${existingEmp?.employeeId || ''}" placeholder="Contoh: EMP-003" class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm font-mono-code" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-nordic-primary mb-1">Nama Lengkap</label>
+              <input type="text" id="emp-form-name" required value="${existingEmp?.name || ''}" placeholder="Nama Karyawan" class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-nordic-primary mb-1">Divisi / Jabatan</label>
+              <input type="text" id="emp-form-div" required value="${existingEmp?.division || ''}" placeholder="Contoh: Operasional / IT" class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-nordic-primary mb-1">Kata Sandi Login</label>
+              <input type="text" id="emp-form-pass" required value="${existingEmp?.password || ''}" placeholder="Kata sandi karyawan" class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm font-mono-code" />
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <input type="checkbox" id="emp-form-active" ${existingEmp ? (existingEmp.isActive ? 'checked' : '') : 'checked'} class="rounded border-nordic-border" />
+              <label for="emp-form-active" class="text-xs font-medium text-nordic-primary">Status Akun Aktif</label>
+            </div>
+            <div class="flex justify-end gap-2 pt-3 border-t border-nordic-border">
+              <button type="button" onclick="closeAbsenModal()" class="px-4 py-2 rounded-xl border border-nordic-border text-xs font-semibold">Batal</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-nordic-secondary text-white text-xs font-semibold hover:bg-nordic-primary">Simpan Data</button>
+            </div>
+          </form>
+        </div>
+      `);
+
+      document.getElementById('employee-modal-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          employeeId: document.getElementById('emp-form-code').value.trim(),
+          name: document.getElementById('emp-form-name').value.trim(),
+          division: document.getElementById('emp-form-div').value.trim(),
+          password: document.getElementById('emp-form-pass').value.trim(),
+          isActive: document.getElementById('emp-form-active').checked
+        };
+
+        try {
+          if (IS_PREVIEW) {
+            if (isEdit) {
+              const idx = appState.employees.findIndex((item) => item.id === existingEmp.id);
+              if (idx !== -1) appState.employees[idx] = { ...appState.employees[idx], ...payload };
+            } else {
+              appState.employees.push({ id: 'emp_' + Date.now(), ...payload });
+            }
+          } else {
+            if (isEdit) {
+              await updateDoc(doc(fbDb, 'employees', existingEmp.id), payload);
+            } else {
+              await addDoc(collection(fbDb, 'employees'), {
+                ...payload,
+                createdAt: serverTimestamp()
+              });
+            }
+          }
+          closeModal();
+          showToast(isEdit ? 'Data karyawan diperbarui.' : 'Karyawan baru ditambahkan.', 'success');
+          renderAdminEmployeesTab();
+        } catch (err) {
+          showToast('Gagal menyimpan data: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // --- TAB ADMIN 3: PENGATURAN TITIK KOORDINAT & RADIUS GEOFENCING ---
+    function renderAdminGeofenceTab() {
+      const container = document.getElementById('admin-tab-content');
+      const s = appState.settings;
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div>
+            <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Pengaturan Titik Lokasi & Radius Absen</h1>
+            <p class="text-sm text-nordic-accent">Klik pada peta atau masukkan koordinat untuk menetapkan lokasi kantor dan batas radius absensi.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Interactive Map Column -->
+            <div class="lg:col-span-7 bento-card p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-nordic-secondary uppercase tracking-wider">Peta Titik Koordinat Kantor</span>
+                <button type="button" id="btn-detect-admin-gps" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-nordic-surface text-nordic-secondary text-xs font-semibold hover:bg-slate-200 transition">
+                  <i data-lucide="crosshair" class="w-3.5 h-3.5"></i>
+                  <span>Gunakan Lokasi Saya Saat Ini</span>
+                </button>
+              </div>
+              <div id="admin-geofence-map" class="w-full h-[360px] bg-slate-100 border border-nordic-border rounded-xl"></div>
+              <p class="text-[11px] text-nordic-accent">Tips: Klik titik mana saja pada peta di atas untuk memindahkan pin pusat absensi.</p>
+            </div>
+
+            <!-- Configuration Form Column -->
+            <div class="lg:col-span-5 bento-card p-6">
+              <form id="geofence-settings-form" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1">Nama Lokasi / Kantor</label>
+                  <input type="text" id="set-office-name" required value="${s.officeName}" class="w-full px-3.5 py-2.5 rounded-xl border border-nordic-border text-sm" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-nordic-primary mb-1">Latitude</label>
+                    <input type="number" step="any" id="set-lat" required value="${s.latitude}" class="w-full px-3 py-2.5 rounded-xl border border-nordic-border text-sm font-mono-code" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-nordic-primary mb-1">Longitude</label>
+                    <input type="number" step="any" id="set-lng" required value="${s.longitude}" class="w-full px-3 py-2.5 rounded-xl border border-nordic-border text-sm font-mono-code" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1">Batas Radius Toleransi (Meter)</label>
+                  <input type="number" min="10" max="10000" id="set-radius" required value="${s.radiusMeters}" class="w-full px-3.5 py-2.5 rounded-xl border border-nordic-border text-sm font-mono-code" />
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1">Jam Masuk Standar (Batas Tepat Waktu)</label>
+                  <input type="time" id="set-work-time" required value="${s.workStartTime}" class="w-full px-3.5 py-2.5 rounded-xl border border-nordic-border text-sm font-mono-code" />
+                </div>
+
+                <div class="p-3.5 rounded-xl bg-nordic-surface border border-nordic-border flex items-start gap-3">
+                  <input type="checkbox" id="set-enforce-radius" ${s.enforceRadius ? 'checked' : ''} class="mt-1 rounded border-nordic-border" />
+                  <label for="set-enforce-radius" class="text-xs text-nordic-primary leading-relaxed">
+                    <strong class="block text-nordic-secondary">Wajibkan Absensi Dalam Radius</strong>
+                    Jika dicentang, karyawan hanya bisa absen di dalam radius di atas. Jika tidak dicentang, karyawan dapat absen dari mana saja.
+                  </label>
+                </div>
+
+                <button type="submit" class="w-full py-3 rounded-xl bg-nordic-secondary text-white text-sm font-semibold hover:bg-nordic-primary transition shadow-sm">
+                  Simpan Pengaturan Lokasi
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      // Inisialisasi Peta Interaktif Leaflet
+      setTimeout(() => {
+        const mapEl = document.getElementById('admin-geofence-map');
+        if (!mapEl || typeof L === 'undefined') return;
+
+        const map = L.map('admin-geofence-map').setView([s.latitude, s.longitude], 16);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        const marker = L.marker([s.latitude, s.longitude], { draggable: true }).addTo(map);
+        const circle = L.circle([s.latitude, s.longitude], {
+          color: '#334155',
+          fillColor: '#334155',
+          fillOpacity: 0.15,
+          radius: s.radiusMeters
+        }).addTo(map);
+
+        const updateCoordsUI = (lat, lng) => {
+          const fLat = Number(lat.toFixed(6));
+          const fLng = Number(lng.toFixed(6));
+          document.getElementById('set-lat').value = fLat;
+          document.getElementById('set-lng').value = fLng;
+          marker.setLatLng([fLat, fLng]);
+          circle.setLatLng([fLat, fLng]);
+        };
+
+        map.on('click', (e) => updateCoordsUI(e.latlng.lat, e.latlng.lng));
+        marker.on('dragend', () => {
+          const pos = marker.getLatLng();
+          updateCoordsUI(pos.lat, pos.lng);
+        });
+
+        document.getElementById('set-radius')?.addEventListener('input', (e) => {
+          const r = Number(e.target.value) || 50;
+          circle.setRadius(r);
+        });
+
+        document.getElementById('btn-detect-admin-gps')?.addEventListener('click', () => {
+          if (!navigator.geolocation) {
+            showToast('Geolocation tidak didukung browser.', 'error');
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              updateCoordsUI(pos.coords.latitude, pos.coords.longitude);
+              map.setView([pos.coords.latitude, pos.coords.longitude], 17);
+              showToast('Koordinat lokasi Anda berhasil diterapkan.', 'success');
+            },
+            () => showToast('Gagal membaca GPS perangkat Anda.', 'error')
+          );
+        });
+      }, 100);
+
+      // Submit Pengaturan
+      document.getElementById('geofence-settings-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const newSettings = {
+          officeName: document.getElementById('set-office-name').value.trim(),
+          latitude: parseFloat(document.getElementById('set-lat').value),
+          longitude: parseFloat(document.getElementById('set-lng').value),
+          radiusMeters: parseInt(document.getElementById('set-radius').value, 10),
+          workStartTime: document.getElementById('set-work-time').value,
+          enforceRadius: document.getElementById('set-enforce-radius').checked
+        };
+
+        try {
+          if (IS_PREVIEW) {
+            appState.settings = newSettings;
+          } else {
+            await setDoc(doc(fbDb, 'settings', 'office_config'), newSettings, { merge: true });
+          }
+          showToast('Pengaturan geofencing & jam kerja berhasil disimpan.', 'success');
+        } catch (err) {
+          showToast('Gagal menyimpan pengaturan: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // --- TAB ADMIN 4: LAPORAN & EKSPOR PDF ---
+    function renderAdminReportsTab() {
+      const container = document.getElementById('admin-tab-content');
+
+      const filteredData = appState.attendance.filter((item) => {
+        const matchDate = !appState.reportFilterDate || item.date === appState.reportFilterDate;
+        const matchEmp =
+          !appState.reportFilterEmp ||
+          item.employeeName.toLowerCase().includes(appState.reportFilterEmp.toLowerCase()) ||
+          item.employeeId.toLowerCase().includes(appState.reportFilterEmp.toLowerCase());
+        return matchDate && matchEmp;
+      });
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Laporan Kehadiran & Ekspor PDF</h1>
+              <p class="text-sm text-nordic-accent">Filter riwayat absensi seluruh karyawan dan unduh dokumen laporan PDF.</p>
+            </div>
+            <button id="btn-export-pdf" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-nordic-secondary text-white text-sm font-semibold hover:bg-nordic-primary transition shadow-sm">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Unduh Laporan PDF</span>
+            </button>
+          </div>
+
+          <!-- Filter Bar -->
+          <div class="bento-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-semibold text-nordic-accent uppercase mb-1">Filter Tanggal</label>
+              <input type="date" id="filter-rep-date" value="${appState.reportFilterDate}" class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm font-mono-code" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-nordic-accent uppercase mb-1">Cari Nama / ID Karyawan</label>
+              <input type="text" id="filter-rep-emp" value="${appState.reportFilterEmp}" placeholder="Ketik nama atau ID..." class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm" />
+            </div>
+            <div class="flex items-end">
+              <button id="btn-reset-filter" class="w-full py-2 px-4 rounded-xl border border-nordic-border text-xs font-semibold text-nordic-primary hover:bg-nordic-surface transition">
+                Reset Filter
+              </button>
+            </div>
+          </div>
+
+          <!-- Report Table -->
+          <div class="bento-card overflow-hidden">
+            ${filteredData.length === 0 ? `
+              <div class="p-12 text-center">
+                <p class="text-sm font-semibold text-nordic-secondary">Tidak ada data laporan yang sesuai filter</p>
+                <p class="text-xs text-nordic-accent mt-1">Ubah filter tanggal atau kata kunci pencarian.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-nordic-surface/70 border-b border-nordic-border text-[11px] font-semibold uppercase tracking-wider text-nordic-accent">
+                      <th class="py-3.5 px-4">Tanggal</th>
+                      <th class="py-3.5 px-4">ID & Nama</th>
+                      <th class="py-3.5 px-4">Clock In</th>
+                      <th class="py-3.5 px-4">Clock Out</th>
+                      <th class="py-3.5 px-4">Jarak</th>
+                      <th class="py-3.5 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-nordic-border text-sm">
+                    ${filteredData.map((row) => `
+                      <tr class="hover:bg-nordic-bg">
+                        <td class="py-3 px-4 font-mono-code text-xs">${row.date}</td>
+                        <td class="py-3 px-4">
+                          <span class="font-semibold text-nordic-secondary">${row.employeeName}</span>
+                          <span class="block font-mono-code text-[11px] text-nordic-accent">${row.employeeId}</span>
+                        </td>
+                        <td class="py-3 px-4 font-mono-code text-xs text-emerald-700">${row.clockInTime}</td>
+                        <td class="py-3 px-4 font-mono-code text-xs text-slate-600">${row.clockOutTime || '-'}</td>
+                        <td class="py-3 px-4 font-mono-code text-xs">${row.distanceMeters}m</td>
+                        <td class="py-3 px-4">
+                          <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${row.status === 'Tepat Waktu' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                            ${row.status}
+                          </span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      document.getElementById('filter-rep-date')?.addEventListener('change', (e) => {
+        appState.reportFilterDate = e.target.value;
+        renderAdminReportsTab();
+      });
+
+      document.getElementById('filter-rep-emp')?.addEventListener('input', (e) => {
+        appState.reportFilterEmp = e.target.value;
+        renderAdminReportsTab();
+      });
+
+      document.getElementById('btn-reset-filter')?.addEventListener('click', () => {
+        appState.reportFilterDate = '';
+        appState.reportFilterEmp = '';
+        renderAdminReportsTab();
+      });
+
+      // Ekspor PDF menggunakan jsPDF
+      document.getElementById('btn-export-pdf')?.addEventListener('click', () => {
+        if (filteredData.length === 0) {
+          showToast('Tidak ada data untuk diekspor ke PDF.', 'error');
+          return;
+        }
+        try {
+          const { jsPDF } = window.jspdf;
+          const docPdf = new jsPDF();
+
+          docPdf.setFontSize(16);
+          docPdf.text('LAPORAN KEHADIRAN KARYAWAN - ABSEN PRO', 14, 18);
+          docPdf.setFontSize(10);
+          docPdf.setTextColor(100);
+          docPdf.text(`Lokasi Kantor: ${appState.settings.officeName} | Dicetak: ${new Date().toLocaleString('id-ID')}`, 14, 25);
+
+          const tableBody = filteredData.map((r, idx) => [
+            idx + 1,
+            r.date,
+            r.employeeId,
+            r.employeeName,
+            r.clockInTime,
+            r.clockOutTime || '-',
+            `${r.distanceMeters}m`,
+            r.status
+          ]);
+
+          docPdf.autoTable({
+            startY: 32,
+            head: [['No', 'Tanggal', 'ID', 'Nama Karyawan', 'Masuk', 'Pulang', 'Jarak', 'Status']],
+            body: tableBody,
+            theme: 'grid',
+            headStyles: { fillColor: [15, 23, 42] },
+            styles: { fontSize: 8.5 }
+          });
+
+          docPdf.save(`Laporan-AbsenPro-${todayStr}.pdf`);
+          showToast('Laporan PDF berhasil diunduh.', 'success');
+        } catch (err) {
+          showToast('Gagal membuat PDF: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // =========================================================================
+    // DASHBOARD KARYAWAN (KAMERA ABSEN + GEOFENCING + RIWAYAT + BANTUAN)
+    // =========================================================================
+    function renderEmployeeDashboard() {
+      const viewport = document.getElementById('app-viewport');
+      const tab = appState.employeeTab;
+
+      if (tab !== 'checkin') stopCameraStream();
+
+      const navItems = [
+        { id: 'checkin', label: 'Absensi & Kamera', icon: 'camera' },
+        { id: 'history', label: 'Riwayat Kehadiran', icon: 'calendar-check' },
+        { id: 'support', label: 'Profil & Bantuan', icon: 'help-circle' }
+      ];
+
+      viewport.innerHTML = `
+        <div class="min-h-screen bg-nordic-bg flex flex-col">
+          <!-- Desktop Fixed Sidebar -->
+          <aside class="desktop-sidebar fixed top-0 left-0 bottom-0 w-[260px] bg-white border-r border-nordic-border flex-col justify-between p-5 z-30">
+            <div class="space-y-6">
+              <div class="flex items-center gap-3 px-2">
+                <div class="w-9 h-9 rounded-xl bg-nordic-secondary text-white flex items-center justify-center">
+                  <i data-lucide="scan-face" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <span class="font-heading font-extrabold text-base text-nordic-secondary block leading-none">ABSEN PRO</span>
+                  <span class="text-[11px] font-medium text-nordic-accent">Portal Karyawan</span>
+                </div>
+              </div>
+
+              <nav class="space-y-1.5">
+                ${navItems.map((item) => `
+                  <button
+                    data-emp-tab="${item.id}"
+                    class="emp-nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${
+                      tab === item.id
+                        ? 'bg-nordic-secondary text-white shadow-xs'
+                        : 'text-nordic-primary hover:bg-nordic-surface'
+                    }"
+                  >
+                    <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                    <span>${item.label}</span>
+                  </button>
+                `).join('')}
+              </nav>
+            </div>
+
+            <div class="space-y-3 border-t border-nordic-border pt-4">
+              <div class="px-2">
+                <p class="text-xs font-bold text-nordic-secondary truncate">${appState.currentUser?.name}</p>
+                <p class="font-mono-code text-[11px] text-nordic-accent">${appState.currentUser?.employeeId} • ${appState.currentUser?.division}</p>
+              </div>
+              <button id="btn-emp-logout" class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold transition">
+                <i data-lucide="log-out" class="w-4 h-4"></i>
+                <span>Keluar</span>
+              </button>
+            </div>
+          </aside>
+
+          <!-- Mobile Floating Bottom Navigation -->
+          <nav class="mobile-bottom-nav fixed bottom-3 left-3 right-3 z-40 glass-panel rounded-2xl shadow-xl border border-nordic-border px-2 py-2 justify-around items-center">
+            ${navItems.map((item) => `
+              <button
+                data-emp-tab="${item.id}"
+                class="emp-nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-[11px] font-semibold transition ${
+                  tab === item.id ? 'bg-nordic-secondary text-white' : 'text-nordic-accent'
+                }"
+              >
+                <i data-lucide="${item.icon}" class="w-4 h-4"></i>
+                <span>${item.label.split(' ')[0]}</span>
+              </button>
+            `).join('')}
+          </nav>
+
+          <!-- Main Content -->
+          <main class="dashboard-main-area flex-1 p-4 sm:p-6 lg:p-8 max-w-5xl">
+            <div class="lg:hidden flex items-center justify-between mb-5 bg-white p-3.5 rounded-2xl border border-nordic-border">
+              <div>
+                <p class="font-heading font-bold text-sm text-nordic-secondary">${appState.currentUser?.name}</p>
+                <p class="font-mono-code text-[11px] text-nordic-accent">${appState.currentUser?.employeeId}</p>
+              </div>
+              <button id="btn-emp-logout-mobile" class="px-3 py-1.5 rounded-lg bg-red-50 text-red-600 text-xs font-semibold">
+                Keluar
+              </button>
+            </div>
+
+            <div id="employee-tab-content"></div>
+          </main>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      document.querySelectorAll('.emp-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          appState.employeeTab = btn.getAttribute('data-emp-tab');
+          renderEmployeeDashboard();
+        });
+      });
+
+      document.getElementById('btn-emp-logout')?.addEventListener('click', handleLogout);
+      document.getElementById('btn-emp-logout-mobile')?.addEventListener('click', handleLogout);
+
+      if (tab === 'checkin') renderEmployeeCheckinTab();
+      else if (tab === 'history') renderEmployeeHistoryTab();
+      else if (tab === 'support') renderEmployeeSupportTab();
+    }
+
+    // --- TAB KARYAWAN 1: ABSENSI KAMERA & GEOFENCING ---
+    function renderEmployeeCheckinTab() {
+      const container = document.getElementById('employee-tab-content');
+      const empId = appState.currentUser.employeeId;
+      const todayRecord = appState.attendance.find((a) => a.employeeId === empId && a.date === todayStr);
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Pencatatan Kehadiran</h1>
+              <p class="text-sm text-nordic-accent">Ambil foto selfie verifikasi dan pastikan GPS aktif sebelum menekan tombol absen.</p>
+            </div>
+            <div class="px-3.5 py-2 rounded-xl bg-white border border-nordic-border font-mono-code text-xs font-semibold text-nordic-secondary" id="live-digital-clock">
+              ${new Date().toLocaleTimeString('id-ID')}
+            </div>
+          </div>
+
+          <!-- Status Hari Ini Card -->
+          <div class="bento-card p-5 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
+            <div>
+              <p class="text-xs text-nordic-accent">Status Hari Ini (${todayStr})</p>
+              <p class="font-heading font-bold text-lg text-nordic-secondary mt-0.5">
+                ${todayRecord ? (todayRecord.clockOutTime ? 'Selesai Bekerja' : 'Sudah Clock In') : 'Belum Absen Masuk'}
+              </p>
+            </div>
+            <div>
+              <p class="text-xs text-nordic-accent">Jam Masuk</p>
+              <p class="font-mono-code font-semibold text-base text-emerald-700 mt-0.5">${todayRecord?.clockInTime || '--:--:--'}</p>
+            </div>
+            <div>
+              <p class="text-xs text-nordic-accent">Jam Pulang</p>
+              <p class="font-mono-code font-semibold text-base text-slate-700 mt-0.5">${todayRecord?.clockOutTime || '--:--:--'}</p>
+            </div>
+          </div>
+
+          <!-- Camera & GPS Verification Grid -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-7 bento-card p-5 space-y-4">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase tracking-wider text-nordic-secondary">1. Kamera Verifikasi Wajah</span>
+                <button type="button" id="btn-capture-photo" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-nordic-secondary text-white text-xs font-semibold hover:bg-nordic-primary transition">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  <span>${appState.capturedPhoto ? 'Ambil Ulang Foto' : 'Ambil Foto Selfie'}</span>
+                </button>
+              </div>
+
+              <div id="camera-wrapper-box" class="relative overflow-hidden rounded-xl bg-slate-900 aspect-video flex items-center justify-center border border-nordic-border">
+                <video id="employee-camera-video" autoplay playsinline muted class="w-full h-full object-cover ${appState.capturedPhoto ? 'hidden' : ''}"></video>
+                <img id="employee-captured-preview" src="${appState.capturedPhoto || ''}" alt="Preview Selfie" class="w-full h-full object-cover ${appState.capturedPhoto ? '' : 'hidden'}" />
+              </div>
+              <canvas id="employee-photo-canvas" class="hidden"></canvas>
+            </div>
+
+            <div class="lg:col-span-5 bento-card p-5 flex flex-col justify-between space-y-5">
+              <div class="space-y-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-nordic-secondary block">2. Validasi Lokasi GPS</span>
+                <div id="employee-gps-status">
+                  <div class="p-3 rounded-xl bg-slate-100 text-slate-600 text-xs">Memuat koordinat GPS...</div>
+                </div>
+              </div>
+
+              <div class="space-y-3 pt-4 border-t border-nordic-border">
+                <span class="text-xs font-bold uppercase tracking-wider text-nordic-secondary block">3. Konfirmasi Kehadiran</span>
+
+                ${!todayRecord ? `
+                  <button type="button" id="btn-submit-clockin" class="w-full py-3.5 rounded-xl bg-emerald-600 text-white font-semibold text-sm hover:bg-emerald-700 transition shadow-md flex items-center justify-center gap-2">
+                    <i data-lucide="log-in" class="w-4 h-4"></i>
+                    <span>Clock In (Absen Masuk)</span>
+                  </button>
+                ` : !todayRecord.clockOutTime ? `
+                  <button type="button" id="btn-submit-clockout" class="w-full py-3.5 rounded-xl bg-nordic-secondary text-white font-semibold text-sm hover:bg-nordic-primary transition shadow-md flex items-center justify-center gap-2">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                    <span>Clock Out (Absen Pulang)</span>
+                  </button>
+                ` : `
+                  <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold text-center">
+                    Kehadiran hari ini telah tercatat lengkap. Terima kasih!
+                  </div>
+                `}
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+
+      lucide.createIcons();
+
+      // Live Clock Interval
+      const clockInterval = setInterval(() => {
+        const el = document.getElementById('live-digital-clock');
+        if (!el) {
+          clearInterval(clockInterval);
+          return;
+        }
+        el.textContent = new Date().toLocaleTimeString('id-ID');
+      }, 1000);
+
+      // Mulai Kamera & GPS
+      initEmployeeCameraAndGps();
+
+      // Tombol Ambil Foto Selfie
+      document.getElementById('btn-capture-photo')?.addEventListener('click', () => {
+        if (appState.capturedPhoto) {
+          appState.capturedPhoto = null;
+          renderEmployeeCheckinTab();
+          return;
+        }
+        const video = document.getElementById('employee-camera-video');
+        const canvas = document.getElementById('employee-photo-canvas');
+        if (!video || !canvas || !video.videoWidth) {
+          showToast('Kamera belum siap. Tunggu sebentar.', 'error');
+          return;
+        }
+        canvas.width = 320;
+        canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        appState.capturedPhoto = canvas.toDataURL('image/jpeg', 0.72);
+        stopCameraStream();
+        renderEmployeeCheckinTab();
+        showToast('Foto verifikasi berhasil diambil.', 'success');
+      });
+
+      // Submit Clock In
+      document.getElementById('btn-submit-clockin')?.addEventListener('click', async () => {
+        if (!appState.capturedPhoto) {
+          showToast('Silakan ambil foto selfie verifikasi terlebih dahulu.', 'error');
+          return;
+        }
+        if (!appState.currentGps) {
+          showToast('Koordinat GPS belum terdeteksi. Aktifkan lokasi perangkat Anda.', 'error');
+          return;
+        }
+
+        const dist = calculateDistanceMeters(
+          appState.currentGps.lat,
+          appState.currentGps.lng,
+          appState.settings.latitude,
+          appState.settings.longitude
+        );
+
+        if (appState.settings.enforceRadius && dist > appState.settings.radiusMeters) {
+          showToast(`Anda berada di luar radius kantor (${dist}m). Maksimal jarak: ${appState.settings.radiusMeters}m.`, 'error');
+          return;
+        }
+
+        const now = new Date();
+        const timeStr = now.toTimeString().split(' ')[0];
+        const currentHHMM = timeStr.substring(0, 5);
+        const status = currentHHMM <= appState.settings.workStartTime ? 'Tepat Waktu' : 'Terlambat';
+
+        const newRecord = {
+          employeeId: appState.currentUser.employeeId,
+          employeeName: appState.currentUser.name,
+          date: todayStr,
+          clockInTime: timeStr,
+          clockOutTime: null,
+          status,
+          latitude: appState.currentGps.lat,
+          longitude: appState.currentGps.lng,
+          distanceMeters: dist,
+          photoDataUrl: appState.capturedPhoto
+        };
+
+        try {
+          if (IS_PREVIEW) {
+            appState.attendance.unshift({ id: 'att_' + Date.now(), ...newRecord });
+          } else {
+            await addDoc(collection(fbDb, 'attendance'), {
+              ...newRecord,
+              timestamp: serverTimestamp()
+            });
+          }
+          appState.capturedPhoto = null;
+          showToast(`Clock In berhasil dicatat (${status}).`, 'success');
+          renderEmployeeCheckinTab();
+        } catch (err) {
+          showToast('Gagal menyimpan absensi: ' + err.message, 'error');
+        }
+      });
+
+      // Submit Clock Out
+      document.getElementById('btn-submit-clockout')?.addEventListener('click', async () => {
+        if (!todayRecord) return;
+        const outTime = new Date().toTimeString().split(' ')[0];
+
+        try {
+          if (IS_PREVIEW) {
+            todayRecord.clockOutTime = outTime;
+          } else {
+            await updateDoc(doc(fbDb, 'attendance', todayRecord.id), {
+              clockOutTime: outTime
+            });
+          }
+          appState.capturedPhoto = null;
+          showToast('Clock Out berhasil dicatat pada ' + outTime, 'success');
+          renderEmployeeCheckinTab();
+        } catch (err) {
+          showToast('Gagal mencatat Clock Out: ' + err.message, 'error');
+        }
+      });
+    }
+
+    // --- TAB KARYAWAN 2: RIWAYAT KEHADIRAN PRIBADI ---
+    function renderEmployeeHistoryTab() {
+      const container = document.getElementById('employee-tab-content');
+      const myHistory = appState.attendance.filter((a) => a.employeeId === appState.currentUser.employeeId);
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div>
+            <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Riwayat Kehadiran Saya</h1>
+            <p class="text-sm text-nordic-accent">Catatan lengkap absensi masuk, pulang, dan jarak lokasi Anda.</p>
+          </div>
+
+          <div class="bento-card overflow-hidden">
+            ${myHistory.length === 0 ? `
+              <div class="p-12 text-center">
+                <p class="text-sm font-semibold text-nordic-secondary">Belum ada riwayat absensi</p>
+                <p class="text-xs text-nordic-accent mt-1">Riwayat kehadiran Anda akan tampil di sini setelah Anda melakukan Clock In.</p>
+              </div>
+            ` : `
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-nordic-surface/70 border-b border-nordic-border text-[11px] font-semibold uppercase tracking-wider text-nordic-accent">
+                      <th class="py-3.5 px-4">Tanggal</th>
+                      <th class="py-3.5 px-4">Clock In</th>
+                      <th class="py-3.5 px-4">Clock Out</th>
+                      <th class="py-3.5 px-4">Jarak Lokasi</th>
+                      <th class="py-3.5 px-4">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-nordic-border text-sm">
+                    ${myHistory.map((item) => `
+                      <tr class="hover:bg-nordic-bg">
+                        <td class="py-3.5 px-4 font-mono-code text-xs font-semibold">${item.date}</td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs text-emerald-700">${item.clockInTime}</td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs text-slate-600">${item.clockOutTime || '-'}</td>
+                        <td class="py-3.5 px-4 font-mono-code text-xs">${item.distanceMeters}m</td>
+                        <td class="py-3.5 px-4">
+                          <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${item.status === 'Tepat Waktu' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
+                            ${item.status}
+                          </span>
+                        </td>
+                      </tr>
+                    `).join('')}
+                  </tbody>
+                </table>
+              </div>
+            `}
+          </div>
+        </div>
+      `;
+    }
+
+    // --- TAB KARYAWAN 3: PROFIL & FORMULIR BANTUAN ---
+    function renderEmployeeSupportTab() {
+      const container = document.getElementById('employee-tab-content');
+      const u = appState.currentUser;
+
+      container.innerHTML = `
+        <div class="space-y-6 fade-up">
+          <div>
+            <h1 class="font-heading font-bold text-2xl text-nordic-secondary">Profil & Pusat Bantuan</h1>
+            <p class="text-sm text-nordic-accent">Informasi identitas karyawan dan formulir pelaporan kendala teknis absensi.</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="bento-card p-6 space-y-4">
+              <h2 class="font-heading font-bold text-base text-nordic-secondary">Informasi Akun</h2>
+              <div class="space-y-3 text-sm">
+                <div class="p-3 rounded-xl bg-nordic-surface">
+                  <span class="text-xs text-nordic-accent block">Nama Lengkap</span>
+                  <span class="font-semibold text-nordic-secondary">${u.name}</span>
+                </div>
+                <div class="p-3 rounded-xl bg-nordic-surface">
+                  <span class="text-xs text-nordic-accent block">ID Karyawan</span>
+                  <span class="font-mono-code font-semibold text-nordic-secondary">${u.employeeId}</span>
+                </div>
+                <div class="p-3 rounded-xl bg-nordic-surface">
+                  <span class="text-xs text-nordic-accent block">Divisi</span>
+                  <span class="font-semibold text-nordic-secondary">${u.division}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bento-card p-6 space-y-4">
+              <h2 class="font-heading font-bold text-base text-nordic-secondary">Formulir Kendala Absensi</h2>
+              <form id="support-contact-form" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1">Kategori Kendala</label>
+                  <select id="sup-category" class="w-full px-3 py-2.5 rounded-xl border border-nordic-border text-sm bg-white">
+                    <option value="GPS / Radius Lokasi">GPS / Radius Lokasi</option>
+                    <option value="Kamera Perangkat">Kamera Perangkat</option>
+                    <option value="Koreksi Jam Absen">Koreksi Jam Absen</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-nordic-primary mb-1">Keterangan Singkat</label>
+                  <textarea id="sup-message" rows="3" required placeholder="Jelaskan kendala yang Anda alami..." class="w-full px-3 py-2 rounded-xl border border-nordic-border text-sm"></textarea>
+                </div>
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-nordic-secondary text-white text-xs font-semibold hover:bg-nordic-primary transition">
+                  Kirim Laporan ke HR / Admin
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('support-contact-form')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById('sup-message').value = '';
+        showToast('Laporan kendala Anda telah diteruskan ke Administrator.', 'success');
+      });
+    }
+
+    // =========================================================================
+    // MAIN ROUTER & INITIAL BOOTSTRAP
+    // =========================================================================
+    function renderApp() {
+      switch (appState.currentView) {
+        case 'prelogin':
+          renderPreLogin();
+          break;
+        case 'login-admin':
+          renderLoginView('admin');
+          break;
+        case 'login-employee':
+          renderLoginView('employee');
+          break;
+        case 'dashboard-admin':
+          renderAdminDashboard();
+          break;
+        case 'dashboard-employee':
+          renderEmployeeDashboard();
+          break;
+        default:
+          renderPreLogin();
+      }
+    }
+
+    // Cek sesi Firebase Auth Admin jika dalam mode produksi (IS_PREVIEW === false)
+    if (!IS_PREVIEW && fbAuth) {
+      onAuthStateChanged(fbAuth, (user) => {
+        if (user && !appState.currentUser) {
+          appState.currentUser = {
+            role: 'admin',
+            id: user.uid,
+            name: user.email.split('@')[0],
+            email: user.email
+          };
+          startRealtimeSync();
+          appState.currentView = 'dashboard-admin';
+          renderApp();
+        }
+      });
+    }
+
+    // Render Awal
+    renderApp();
+  </script>
+</body>
+</html>
